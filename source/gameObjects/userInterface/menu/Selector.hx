@@ -11,8 +11,8 @@ import meta.data.font.Alphabet;
 class Selector extends FlxTypedSpriteGroup<FlxSprite>
 {
 	//
-	var leftSelector:FNFSprite;
-	var rightSelector:FNFSprite;
+	public var leftSelector:FNFSprite;
+	public var rightSelector:FNFSprite;
 
 	public var optionChosen:Alphabet;
 	public var chosenOptionString:String = '';

@@ -11,7 +11,6 @@ import flixel.util.FlxTimer;
 import gameObjects.userInterface.menu.Checkmark;
 import gameObjects.userInterface.menu.Selector;
 import meta.MusicBeat.MusicBeatState;
-import meta.data.dependency.Discord;
 import meta.data.dependency.FNFSprite;
 import meta.data.font.Alphabet;
 import meta.subState.OptionsSubstate;
@@ -45,17 +44,23 @@ class OptionsMenuState extends MusicBeatState
 
 		// NOTE : Make sure to check Init.hx if you are trying to add options.
 
-		#if !html5
-		Discord.changePresence('OPTIONS MENU', 'Main Menu');
-		#end
 
 		categoryMap = [
 			'main' => [
 				[
+					['mobile options', callNewGroup],
 					['preferences', callNewGroup],
 					['appearance', callNewGroup],
 					['controls', openControlmenu],
 					['exit', exitMenu]
+				]
+			],
+			'mobile options' => [
+				[
+					['Mobile Settings', null],
+					['', null],
+					['Invisible Hitbox', getFromOption],
+					['Invisible Pause Button', getFromOption]
 				]
 			],
 			'preferences' => [
@@ -133,6 +138,9 @@ class OptionsMenuState extends MusicBeatState
 		add(infoText);
 
 		loadSubgroup('main');
+
+		enableTouchMenu();
+		addBackButton();
 	}
 
 	private var currentAttachmentMap:Map<Alphabet, Dynamic>;
@@ -246,6 +254,17 @@ class OptionsMenuState extends MusicBeatState
 
 		// just uses my outdated code for the main menu state where I wanted to implement
 		// hold scrolling but I couldnt because I'm dumb and lazy
+		if (!lockedMovement && subState == null)
+		{
+			touchList(activeSubgroup.members, curSelection, function(change:Int) selectOption(curSelection + change));
+			if (Std.isOfType(currentAttachmentMap.get(activeSubgroup.members[curSelection]), Selector))
+			{
+				var selector:Selector = currentAttachmentMap.get(activeSubgroup.members[curSelection]);
+				touchTap(selector.leftSelector, LEFT);
+				touchTap(selector.rightSelector, RIGHT);
+			}
+		}
+
 		if (!lockedMovement)
 		{
 			// check for the current selection

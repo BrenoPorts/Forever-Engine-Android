@@ -16,7 +16,7 @@ import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.group.FlxGroup;
 import flixel.math.FlxMath;
 import flixel.math.FlxPoint;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.ui.FlxButton;
 import flixel.ui.FlxSpriteButton;
@@ -374,9 +374,9 @@ class OriginalChartingState extends MusicBeatState
 		if (vocals != null)
 			vocals.stop();
 
-		songMusic = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.inst(daSong)), false, true);
+		songMusic = new FlxSound().loadEmbedded(Paths.inst(daSong), false, true);
 		if (_song.needsVoices)
-			vocals = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.voices(daSong)), false, true);
+			vocals = new FlxSound().loadEmbedded(Paths.voices(daSong), false, true);
 		else
 			vocals = new FlxSound();
 		FlxG.sound.list.add(songMusic);

@@ -5,10 +5,6 @@ import meta.state.PlayState;
 
 using StringTools;
 
-#if !html5
-import sys.FileSystem;
-#end
-
 class CoolUtil
 {
 	// tymgus45
@@ -64,16 +60,20 @@ class CoolUtil
 	{
 		//
 		var libraryArray:Array<String> = [];
-		#if !html5
-		var unfilteredLibrary = FileSystem.readDirectory('$subDir/$library');
-
-		for (folder in unfilteredLibrary)
+		var prefix:String = '$subDir/$library/';
+		for (asset in Assets.list())
 		{
-			if (!folder.contains('.'))
+			if (!asset.startsWith(prefix))
+				continue;
+			var rest:String = asset.substr(prefix.length);
+			var slash:Int = rest.indexOf('/');
+			if (slash <= 0)
+				continue;
+			var folder:String = rest.substr(0, slash);
+			if (!folder.contains('.') && !libraryArray.contains(folder))
 				libraryArray.push(folder);
 		}
-		trace(libraryArray);
-		#end
+		libraryArray.sort(function(a:String, b:String):Int return a < b ? -1 : (a > b ? 1 : 0));
 
 		return libraryArray;
 	}

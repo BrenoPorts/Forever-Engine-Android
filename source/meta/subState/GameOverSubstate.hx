@@ -55,18 +55,23 @@ class GameOverSubstate extends MusicBeatSubState
 		FlxG.camera.target = null;
 
 		bf.playAnim('firstDeath');
+
+		addBackButton();
 	}
 
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 
+		touchTap(ACCEPT);
+
 		if (controls.ACCEPT)
 			endBullshit();
 
 		if (controls.BACK)
 		{
-			FlxG.sound.music.stop();
+			if (FlxG.sound.music != null)
+				FlxG.sound.music.stop();
 
 			if (PlayState.isStoryMode)
 			{
@@ -101,7 +106,8 @@ class GameOverSubstate extends MusicBeatSubState
 		{
 			isEnding = true;
 			bf.playAnim('deathConfirm', true);
-			FlxG.sound.music.stop();
+			if (FlxG.sound.music != null)
+				FlxG.sound.music.stop();
 			FlxG.sound.play(Paths.music('gameOverEnd' + stageSuffix));
 			new FlxTimer().start(0.7, function(tmr:FlxTimer)
 			{

@@ -14,7 +14,6 @@ import flixel.util.FlxTimer;
 import gameObjects.userInterface.menu.*;
 import meta.MusicBeat.MusicBeatState;
 import meta.data.*;
-import meta.data.dependency.Discord;
 
 using StringTools;
 
@@ -58,9 +57,6 @@ class StoryMenuState extends MusicBeatState
 		transIn = FlxTransitionableState.defaultTransIn;
 		transOut = FlxTransitionableState.defaultTransOut;
 
-		#if !html5
-		Discord.changePresence('STORY MENU', 'Main Menu');
-		#end
 
 		// freeaaaky
 		ForeverTools.resetMenuMusic();
@@ -191,6 +187,9 @@ class StoryMenuState extends MusicBeatState
 		// very unprofessional yoshubs!
 
 		updateText();
+
+		enableTouchMenu();
+		addBackButton();
 	}
 
 	override function update(elapsed:Float)
@@ -217,6 +216,10 @@ class StoryMenuState extends MusicBeatState
 		{
 			if (!selectedWeek)
 			{
+				touchList(grpWeekText.members, curWeek, changeWeek);
+				touchTap(leftArrow, LEFT);
+				touchTap(rightArrow, RIGHT);
+
 				if (controls.UP_P)
 					changeWeek(-1);
 				else if (controls.DOWN_P)

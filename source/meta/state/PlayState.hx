@@ -15,7 +15,7 @@ import flixel.math.FlxPoint;
 import flixel.math.FlxRandom;
 import flixel.math.FlxRect;
 import flixel.system.FlxAssets.FlxSoundAsset;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
@@ -32,18 +32,15 @@ import meta.data.Song.SwagSong;
 import meta.state.charting.*;
 import meta.state.menus.*;
 import meta.subState.*;
-import openfl.display.GraphicsShader;
 import openfl.events.KeyboardEvent;
 import openfl.filters.ShaderFilter;
 import openfl.media.Sound;
 import openfl.utils.Assets;
-import sys.io.File;
+
+import mobile.MobileInput;
 
 using StringTools;
 
-#if !html5
-import meta.data.dependency.Discord;
-#end
 
 class PlayState extends MusicBeatState
 {
@@ -182,9 +179,8 @@ class PlayState extends MusicBeatState
 		camHUD.bgColor.alpha = 0;
 
 		FlxG.cameras.reset(camGame);
-		FlxG.cameras.add(camHUD);
+		FlxG.cameras.add(camHUD, false);
 		allUIs.push(camHUD);
-		FlxCamera.defaultCameras = [camGame];
 
 		// default song
 		if (SONG == null)
@@ -328,7 +324,7 @@ class PlayState extends MusicBeatState
 
 			strumHUD[i].cameras = [camHUD];
 			allUIs.push(strumHUD[i]);
-			FlxG.cameras.add(strumHUD[i]);
+			FlxG.cameras.add(strumHUD[i], false);
 			// set this strumline's camera to the designated camera
 			strumLines.members[i].cameras = [strumHUD[i]];
 		}
@@ -342,7 +338,11 @@ class PlayState extends MusicBeatState
 		// create a hud over the hud camera for dialogue
 		dialogueHUD = new FlxCamera();
 		dialogueHUD.bgColor.alpha = 0;
-		FlxG.cameras.add(dialogueHUD);
+		FlxG.cameras.add(dialogueHUD, false);
+
+		addHitbox(Init.trueSettings.get('Invisible Hitbox'));
+		addPauseButton(Init.trueSettings.get('Invisible Pause Button'));
+		updateMobileControls();
 
 		// call the funny intro cutscene depending on the song
 		if (!skipCutscenes())
@@ -384,9 +384,29 @@ class PlayState extends MusicBeatState
 
 	var staticDisplace:Int = 0;
 
+	function updateMobileControls():Void
+	{
+		var show:Bool = startedCountdown && !inCutscene && canPause && subState == null;
+
+		if (hitbox != null)
+		{
+			hitbox.visible = show;
+			hitbox.active = show;
+		}
+
+		if (pauseButton != null)
+		{
+			if (show && !pauseButton.visible)
+				pauseButton.animation.play('idle');
+			pauseButton.visible = show;
+			pauseButton.active = show;
+		}
+	}
+
 	override public function update(elapsed:Float)
 	{
 		stageBuild.stageUpdateConstant(elapsed, boyfriend, gf, dadOpponent);
+		updateMobileControls();
 
 		super.update(elapsed);
 
@@ -402,7 +422,7 @@ class PlayState extends MusicBeatState
 				dialogueBox.closeDialog();
 
 			// the change I made was just so that it would only take accept inputs
-			if (controls.ACCEPT && dialogueBox.textStarted)
+			if ((controls.ACCEPT || MobileInput.anyTouchJustPressed()) && dialogueBox.textStarted)
 			{
 				FlxG.sound.play(Paths.sound('cancelMenu'));
 				dialogueBox.curPage += 1;
@@ -417,7 +437,7 @@ class PlayState extends MusicBeatState
 
 		if (!inCutscene) {
 			// pause the game if the game is allowed to pause and enter is pressed
-			if (FlxG.keys.justPressed.ENTER && startedCountdown && canPause)
+			if (controls.PAUSE && startedCountdown && canPause)
 			{
 				// update drawing stuffs
 				persistentUpdate = false;
@@ -426,7 +446,6 @@ class PlayState extends MusicBeatState
 
 				// open pause substate
 				openSubState(new PauseSubState(boyfriend.getScreenPosition().x, boyfriend.getScreenPosition().y));
-				updateRPC(true);
 			}
 
 			// make sure you're not cheating lol
@@ -1035,33 +1054,6 @@ class PlayState extends MusicBeatState
 		//
 	}
 
-	override public function onFocus():Void
-	{
-		if (!paused)
-			updateRPC(false);
-		super.onFocus();
-	}
-
-	override public function onFocusLost():Void
-	{
-		updateRPC(true);
-		super.onFocusLost();
-	}
-
-	public static function updateRPC(pausedRPC:Bool)
-	{
-		#if !html5
-		var displayRPC:String = (pausedRPC) ? detailsPausedText : songDetails;
-
-		if (health > 0)
-		{
-			if (Conductor.songPosition > 0 && !pausedRPC)
-				Discord.changePresence(displayRPC, detailsSub, iconRPC, true, songLength - Conductor.songPosition);
-			else
-				Discord.changePresence(displayRPC, detailsSub, iconRPC);
-		}
-		#end
-	}
 
 	var animationsPlay:Array<Note> = [];
 
@@ -1287,8 +1279,6 @@ class PlayState extends MusicBeatState
 			// Song duration in a float, useful for the time left feature
 			songLength = songMusic.length;
 
-			// Updating Discord Rich Presence (with Time Left)
-			updateRPC(false);
 			#end
 		}
 	}
@@ -1309,14 +1299,12 @@ class PlayState extends MusicBeatState
 		// set details for song stuffs
 		detailsSub = "";
 
-		// Updating Discord Rich Presence.
-		updateRPC(false);
 
 		curSong = songData.song;
-		songMusic = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.inst(SONG.song)), false, true);
+		songMusic = new FlxSound().loadEmbedded(Paths.inst(SONG.song), false, true);
 
 		if (SONG.needsVoices)
-			vocals = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.voices(SONG.song)), false, true);
+			vocals = new FlxSound().loadEmbedded(Paths.voices(SONG.song), false, true);
 		else
 			vocals = new FlxSound();
 
@@ -1427,6 +1415,7 @@ class PlayState extends MusicBeatState
 
 		// trace('open substate');
 		super.openSubState(SubState);
+		updateMobileControls();
 		// trace('open substate end ');
 	}
 
@@ -1442,11 +1431,11 @@ class PlayState extends MusicBeatState
 			paused = false;
 
 			///*
-			updateRPC(false);
 			// */
 		}
 
 		super.closeSubState();
+		updateMobileControls();
 	}
 
 	/*
@@ -1635,11 +1624,11 @@ class PlayState extends MusicBeatState
 
 	function callTextbox() {
 		var dialogPath = Paths.json(SONG.song.toLowerCase() + '/dialogue');
-		if (sys.FileSystem.exists(dialogPath))
+		if (openfl.utils.Assets.exists(dialogPath))
 		{
 			startedCountdown = false;
 
-			dialogueBox = DialogueBox.createDialogue(sys.io.File.getContent(dialogPath));
+			dialogueBox = DialogueBox.createDialogue(openfl.utils.Assets.getText(dialogPath));
 			dialogueBox.cameras = [dialogueHUD];
 			dialogueBox.whenDaFinish = startCountdown;
 

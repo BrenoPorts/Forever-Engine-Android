@@ -145,8 +145,6 @@ class ClassHUD extends FlxTypedGroup<FlxBasic>
 		scoreBar.x = ((FlxG.width / 2) - (scoreBar.width / 2));
 
 		// update playstate
-		PlayState.detailsSub = scoreBar.text;
-		PlayState.updateRPC(false);
 	}
 
 	public function beatHit()

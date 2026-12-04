@@ -5,7 +5,6 @@ import flixel.input.keyboard.FlxKey;
 import meta.CoolUtil;
 import meta.InfoHud;
 import meta.data.Highscore;
-import meta.data.dependency.Discord;
 import meta.state.*;
 import meta.state.charting.*;
 import openfl.filters.BitmapFilter;
@@ -139,6 +138,18 @@ class Init extends FlxState
 			false,
 			Checkmark,
 			"Simplifies the judgement animations, displaying only one judgement / rating sprite at a time.",
+			NOT_FORCED
+		],
+		'Invisible Hitbox' => [
+			false,
+			Checkmark,
+			'Hides the hitbox lanes during gameplay. They still respond to touch.',
+			NOT_FORCED
+		],
+		'Invisible Pause Button' => [
+			false,
+			Checkmark,
+			'Hides the pause button during gameplay. It still works when tapped.',
 			NOT_FORCED
 		],
 

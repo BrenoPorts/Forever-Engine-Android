@@ -12,7 +12,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import meta.MusicBeat.MusicBeatState;
-import meta.data.dependency.Discord;
+import meta.state.TitleState;
 
 using StringTools;
 
@@ -44,9 +44,6 @@ class MainMenuState extends MusicBeatState
 		// make sure the music is playing
 		ForeverTools.resetMenuMusic();
 
-		#if !html5
-		Discord.changePresence('MENU SCREEN', 'Main Menu');
-		#end
 
 		// uh
 		persistentUpdate = persistentDraw = true;
@@ -135,6 +132,9 @@ class MainMenuState extends MusicBeatState
 		versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(versionShit);
 
+		enableTouchMenu();
+		addBackButton();
+
 		//
 	}
 
@@ -146,6 +146,22 @@ class MainMenuState extends MusicBeatState
 	{
 		// colorTest += 0.125;
 		// bg.color = FlxColor.fromHSB(colorTest, 100, 100, 0.5);
+
+		if (!selectedSomethin)
+		{
+			touchList(menuItems.members, Math.floor(curSelected), function(change:Int)
+			{
+				curSelected = Math.floor(curSelected) + change;
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+			});
+
+			if (controls.BACK)
+			{
+				selectedSomethin = true;
+				FlxG.sound.play(Paths.sound('cancelMenu'));
+				Main.switchState(this, new TitleState());
+			}
+		}
 
 		var up = controls.UP;
 		var down = controls.DOWN;

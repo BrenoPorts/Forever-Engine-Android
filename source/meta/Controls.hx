@@ -1,25 +1,16 @@
 package meta;
 
 import flixel.FlxG;
-import flixel.FlxG;
-import flixel.input.FlxInput;
 import flixel.input.FlxInput;
 import flixel.input.actions.FlxAction;
-import flixel.input.actions.FlxAction;
-import flixel.input.actions.FlxActionInput;
 import flixel.input.actions.FlxActionInput;
 import flixel.input.actions.FlxActionInputDigital;
-import flixel.input.actions.FlxActionInputDigital;
-import flixel.input.actions.FlxActionManager;
 import flixel.input.actions.FlxActionManager;
 import flixel.input.actions.FlxActionSet;
-import flixel.input.actions.FlxActionSet;
-import flixel.input.gamepad.FlxGamepadButton;
 import flixel.input.gamepad.FlxGamepadButton;
 import flixel.input.gamepad.FlxGamepadInputID;
-import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.input.keyboard.FlxKey;
-import flixel.input.keyboard.FlxKey;
+import mobile.MobileInput;
 
 /*
 	Controls are, quite obviously, part of the backbone and structure of the project, and are 
@@ -144,87 +135,87 @@ class Controls extends FlxActionSet
 	public var UP(get, never):Bool;
 
 	inline function get_UP()
-		return _up.check();
+		return _up.check() || MobileInput.check(Control.UP, PRESSED);
 
 	public var LEFT(get, never):Bool;
 
 	inline function get_LEFT()
-		return _left.check();
+		return _left.check() || MobileInput.check(Control.LEFT, PRESSED);
 
 	public var RIGHT(get, never):Bool;
 
 	inline function get_RIGHT()
-		return _right.check();
+		return _right.check() || MobileInput.check(Control.RIGHT, PRESSED);
 
 	public var DOWN(get, never):Bool;
 
 	inline function get_DOWN()
-		return _down.check();
+		return _down.check() || MobileInput.check(Control.DOWN, PRESSED);
 
 	public var UP_P(get, never):Bool;
 
 	inline function get_UP_P()
-		return _upP.check();
+		return _upP.check() || MobileInput.check(Control.UP, JUST_PRESSED);
 
 	public var LEFT_P(get, never):Bool;
 
 	inline function get_LEFT_P()
-		return _leftP.check();
+		return _leftP.check() || MobileInput.check(Control.LEFT, JUST_PRESSED);
 
 	public var RIGHT_P(get, never):Bool;
 
 	inline function get_RIGHT_P()
-		return _rightP.check();
+		return _rightP.check() || MobileInput.check(Control.RIGHT, JUST_PRESSED);
 
 	public var DOWN_P(get, never):Bool;
 
 	inline function get_DOWN_P()
-		return _downP.check();
+		return _downP.check() || MobileInput.check(Control.DOWN, JUST_PRESSED);
 
 	public var UP_R(get, never):Bool;
 
 	inline function get_UP_R()
-		return _upR.check();
+		return _upR.check() || MobileInput.check(Control.UP, JUST_RELEASED);
 
 	public var LEFT_R(get, never):Bool;
 
 	inline function get_LEFT_R()
-		return _leftR.check();
+		return _leftR.check() || MobileInput.check(Control.LEFT, JUST_RELEASED);
 
 	public var RIGHT_R(get, never):Bool;
 
 	inline function get_RIGHT_R()
-		return _rightR.check();
+		return _rightR.check() || MobileInput.check(Control.RIGHT, JUST_RELEASED);
 
 	public var DOWN_R(get, never):Bool;
 
 	inline function get_DOWN_R()
-		return _downR.check();
+		return _downR.check() || MobileInput.check(Control.DOWN, JUST_RELEASED);
 
 	public var ACCEPT(get, never):Bool;
 
 	inline function get_ACCEPT()
-		return _accept.check();
+		return _accept.check() || MobileInput.check(Control.ACCEPT, JUST_PRESSED);
 
 	public var BACK(get, never):Bool;
 
 	inline function get_BACK()
-		return _back.check();
+		return _back.check() || MobileInput.check(Control.BACK, JUST_PRESSED);
 
 	public var PAUSE(get, never):Bool;
 
 	inline function get_PAUSE()
-		return _pause.check();
+		return _pause.check() || MobileInput.check(Control.PAUSE, JUST_PRESSED);
 
 	public var RESET(get, never):Bool;
 
 	inline function get_RESET()
-		return _reset.check();
+		return _reset.check() || MobileInput.check(Control.RESET, JUST_PRESSED);
 
 	public var CHEAT(get, never):Bool;
 
 	inline function get_CHEAT()
-		return _cheat.check();
+		return _cheat.check() || MobileInput.check(Control.CHEAT, JUST_PRESSED);
 
 	#if (haxe >= "4.0.0")
 	public function new(name, scheme = None)

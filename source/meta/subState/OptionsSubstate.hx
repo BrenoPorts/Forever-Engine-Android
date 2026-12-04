@@ -95,6 +95,8 @@ class OptionsSubstate extends MusicBeatSubState
 		submenu.visible = false;
 		submenuGroup.visible = false;
 		submenuoffsetGroup.visible = false;
+
+		addBackButton();
 	}
 
 	private var keyOptions:FlxTypedGroup<Alphabet>;
@@ -331,7 +333,7 @@ class OptionsSubstate extends MusicBeatSubState
 		if (curSelection != keyOptions.length - 1)
 		{
 			// be able to close the submenu
-			if (FlxG.keys.justPressed.ESCAPE)
+			if ((FlxG.keys.justPressed.ESCAPE || mobile.MobileInput.check(BACK, JUST_PRESSED)))
 				closeSubmenu();
 			else if (FlxG.keys.justPressed.ANY)
 			{
@@ -379,7 +381,7 @@ class OptionsSubstate extends MusicBeatSubState
 				Init.trueSettings['Offset'] = offsetTemp;
 				closeSubmenu();
 			}
-			else if (FlxG.keys.justPressed.ESCAPE)
+			else if ((FlxG.keys.justPressed.ESCAPE || mobile.MobileInput.check(BACK, JUST_PRESSED)))
 				closeSubmenu();
 
 			var move = 0;

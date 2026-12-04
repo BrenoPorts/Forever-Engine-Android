@@ -20,7 +20,7 @@ import flixel.graphics.FlxGraphic;
 import flixel.group.FlxGroup;
 import flixel.group.FlxSpriteGroup;
 import flixel.math.FlxMath;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.ui.FlxButton;
 import flixel.util.FlxColor;
@@ -36,7 +36,6 @@ import meta.MusicBeat.MusicBeatState;
 import meta.data.*;
 import meta.data.Section.SwagSection;
 import meta.data.Song.SwagSong;
-import meta.data.dependency.Discord;
 import meta.subState.charting.*;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;
@@ -154,8 +153,7 @@ class ChartingState extends MusicBeatState
 		camHUD.bgColor.alpha = 0;
 
 		FlxG.cameras.reset(camGame);
-		FlxG.cameras.add(camHUD);
-		FlxCamera.defaultCameras = [camGame];
+		FlxG.cameras.add(camHUD, false);
 
 		FlxG.camera.follow(strumLineCam);
 
@@ -434,9 +432,9 @@ class ChartingState extends MusicBeatState
 		if (vocals != null)
 			vocals.stop();
 
-		songMusic = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.inst(daSong)), false, true);
+		songMusic = new FlxSound().loadEmbedded(Paths.inst(daSong), false, true);
 		if (_song.needsVoices)
-			vocals = new FlxSound().loadEmbedded(Sound.fromFile('./' + Paths.voices(daSong)), false, true);
+			vocals = new FlxSound().loadEmbedded(Paths.voices(daSong), false, true);
 		else
 			vocals = new FlxSound();
 		FlxG.sound.list.add(songMusic);
@@ -520,7 +518,7 @@ class ChartingState extends MusicBeatState
 
 	private function generateBackground()
 	{
-		coolGrid = new FlxBackdrop(null, 1, 1, true, true, 1, 1);
+		coolGrid = new FlxBackdrop(null, XY, 1, 1);
 		coolGrid.loadGraphic(Paths.image('UI/forever/base/chart editor/grid'));
 		coolGrid.alpha = (32 / 255);
 		add(coolGrid);

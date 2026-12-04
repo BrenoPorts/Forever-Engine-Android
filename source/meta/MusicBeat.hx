@@ -1,5 +1,7 @@
 package meta;
 
+import flixel.FlxBasic;
+import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSubState;
 import flixel.addons.transition.FlxTransitionableState;
@@ -9,6 +11,11 @@ import meta.*;
 import meta.data.*;
 import meta.data.Conductor.BPMChangeEvent;
 import meta.data.dependency.FNFUIState;
+import meta.Controls.Control;
+import mobile.Hitbox;
+import mobile.MobileButton;
+import mobile.MobileControls;
+import mobile.MobileInput;
 
 /* 
 	Music beat state happens to be the first thing on my list of things to add, it just so happens to be the backbone of
@@ -31,6 +38,62 @@ class MusicBeatState extends FNFUIState
 	inline function get_controls():Controls
 		return PlayerSettings.player1.controls;
 
+	public var hitbox:Hitbox;
+	public var backButton:MobileButton;
+	public var pauseButton:MobileButton;
+
+	var mobileCamera:FlxCamera;
+
+	function getMobileCamera():FlxCamera
+	{
+		if (mobileCamera == null)
+			mobileCamera = MobileControls.createCamera();
+		return mobileCamera;
+	}
+
+	public function enableTouchMenu():Void
+	{
+		MobileInput.addSwipeState(this);
+	}
+
+	public function addBackButton():Void
+	{
+		backButton = MobileControls.createBackButton(this, getMobileCamera());
+		add(backButton);
+	}
+
+	public function addPauseButton(invisible:Bool = false):Void
+	{
+		pauseButton = MobileControls.createPauseButton(this, getMobileCamera());
+		if (invisible)
+			pauseButton.alpha = 0.00001;
+		add(pauseButton);
+	}
+
+	public function addHitbox(invisible:Bool = false):Void
+	{
+		hitbox = MobileControls.createHitbox(this, getMobileCamera(), invisible);
+		add(hitbox);
+	}
+
+	function touchList(items:Array<Dynamic>, selected:Int, change:Int->Void):Void
+	{
+		MobileControls.handleList(this, cast items, selected, change);
+	}
+
+	function touchTap(?object:FlxBasic, control:Control):Bool
+	{
+		return MobileControls.handleTap(this, object, control);
+	}
+
+	override function destroy()
+	{
+		MobileInput.removeSwipeState(this);
+		MobileControls.destroyCamera(mobileCamera);
+		mobileCamera = null;
+		super.destroy();
+	}
+
 	// class create event
 	override function create()
 	{
@@ -38,15 +101,8 @@ class MusicBeatState extends FNFUIState
 		if (Main.lastState != this)
 			Main.dumpCache();
 
-		if (transIn != null)
-			trace('reg ' + transIn.region);
-
 		super.create();
 
-		// For debugging
-		FlxG.watch.add(Conductor, "songPosition");
-		FlxG.watch.add(this, "curBeat");
-		FlxG.watch.add(this, "curStep");
 	}
 
 	// class 'step' event
@@ -118,6 +174,62 @@ class MusicBeatSubState extends FlxSubState
 
 	inline function get_controls():Controls
 		return PlayerSettings.player1.controls;
+
+	public var hitbox:Hitbox;
+	public var backButton:MobileButton;
+	public var pauseButton:MobileButton;
+
+	var mobileCamera:FlxCamera;
+
+	function getMobileCamera():FlxCamera
+	{
+		if (mobileCamera == null)
+			mobileCamera = MobileControls.createCamera();
+		return mobileCamera;
+	}
+
+	public function enableTouchMenu():Void
+	{
+		MobileInput.addSwipeState(this);
+	}
+
+	public function addBackButton():Void
+	{
+		backButton = MobileControls.createBackButton(this, getMobileCamera());
+		add(backButton);
+	}
+
+	public function addPauseButton(invisible:Bool = false):Void
+	{
+		pauseButton = MobileControls.createPauseButton(this, getMobileCamera());
+		if (invisible)
+			pauseButton.alpha = 0.00001;
+		add(pauseButton);
+	}
+
+	public function addHitbox(invisible:Bool = false):Void
+	{
+		hitbox = MobileControls.createHitbox(this, getMobileCamera(), invisible);
+		add(hitbox);
+	}
+
+	function touchList(items:Array<Dynamic>, selected:Int, change:Int->Void):Void
+	{
+		MobileControls.handleList(this, cast items, selected, change);
+	}
+
+	function touchTap(?object:FlxBasic, control:Control):Bool
+	{
+		return MobileControls.handleTap(this, object, control);
+	}
+
+	override function destroy()
+	{
+		MobileInput.removeSwipeState(this);
+		MobileControls.destroyCamera(mobileCamera);
+		mobileCamera = null;
+		super.destroy();
+	}
 
 	override function update(elapsed:Float)
 	{

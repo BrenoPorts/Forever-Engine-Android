@@ -6,7 +6,7 @@ import flixel.FlxSprite;
 import flixel.addons.display.FlxGridOverlay;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.math.FlxMath;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
@@ -17,10 +17,9 @@ import lime.utils.Assets;
 import meta.MusicBeat.MusicBeatState;
 import meta.data.*;
 import meta.data.Song.SwagSong;
-import meta.data.dependency.Discord;
 import meta.data.font.Alphabet;
 import openfl.media.Sound;
-import sys.FileSystem;
+import openfl.utils.Assets;
 import sys.thread.Thread;
 
 using StringTools;
@@ -82,7 +81,7 @@ class FreeplayState extends MusicBeatState
 			if (!existingSongs.contains(i.toLowerCase()))
 			{
 				var icon:String = 'gf';
-				var chartExists:Bool = FileSystem.exists(Paths.songJson(i, i));
+				var chartExists:Bool = Assets.exists(Paths.songJson(i, i));
 				if (chartExists)
 				{
 					var castSong:SwagSong = Song.loadFromJson(i, i);
@@ -95,9 +94,6 @@ class FreeplayState extends MusicBeatState
 		// LOAD MUSIC
 		// ForeverTools.resetMenuMusic();
 
-		#if !html5
-		Discord.changePresence('FREEPLAY MENU', 'Main Menu');
-		#end
 
 		// LOAD CHARACTERS
 
@@ -151,6 +147,9 @@ class FreeplayState extends MusicBeatState
 		selector.size = 40;
 		selector.text = ">";
 		// add(selector);
+
+		enableTouchMenu();
+		addBackButton();
 	}
 
 	public function addSong(songName:String, weekNum:Int, songCharacter:String, songColor:FlxColor)
@@ -158,8 +157,8 @@ class FreeplayState extends MusicBeatState
 		///*
 		var coolDifficultyArray = [];
 		for (i in CoolUtil.difficultyArray)
-			if (FileSystem.exists(Paths.songJson(songName, songName + '-' + i))
-				|| (FileSystem.exists(Paths.songJson(songName, songName)) && i == "NORMAL"))
+			if (Assets.exists(Paths.songJson(songName, songName + '-' + i))
+				|| (Assets.exists(Paths.songJson(songName, songName)) && i == "NORMAL"))
 				coolDifficultyArray.push(i);
 
 		if (coolDifficultyArray.length > 0)
@@ -202,6 +201,9 @@ class FreeplayState extends MusicBeatState
 
 		var upP = controls.UP_P;
 		var downP = controls.DOWN_P;
+		touchList(grpSongs.members, curSelected, changeSelection);
+		touchTap(diffText, RIGHT);
+
 		var accepted = controls.ACCEPT;
 
 		if (upP)
@@ -340,7 +342,7 @@ class FreeplayState extends MusicBeatState
 						{
 							trace("Loading index " + index);
 
-							var inst:Sound = Sound.fromFile('./' + Paths.inst(songs[curSelected].songName));
+							var inst:Sound = Assets.getSound(Paths.inst(songs[curSelected].songName), false);
 
 							if (index == curSelected && threadActive)
 							{

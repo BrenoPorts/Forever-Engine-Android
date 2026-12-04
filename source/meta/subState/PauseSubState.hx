@@ -6,7 +6,7 @@ import flixel.FlxSubState;
 import flixel.addons.transition.FlxTransitionableState;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.input.keyboard.FlxKey;
-import flixel.system.FlxSound;
+import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
@@ -97,6 +97,7 @@ class PauseSubState extends MusicBeatSubState
 		#end
 
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		enableTouchMenu();
 
 		#if debug
 		// trace('cameras done');
@@ -115,9 +116,17 @@ class PauseSubState extends MusicBeatSubState
 		// trace('updated event');
 		#end
 
+		touchList(grpMenuShit.members, curSelected, changeSelection);
+
 		var upP = controls.UP_P;
 		var downP = controls.DOWN_P;
 		var accepted = controls.ACCEPT;
+
+		if (controls.BACK)
+		{
+			close();
+			return;
+		}
 
 		if (upP)
 		{
@@ -146,12 +155,6 @@ class PauseSubState extends MusicBeatSubState
 					else
 						Main.switchState(this, new FreeplayState());
 			}
-		}
-
-		if (FlxG.keys.justPressed.J)
-		{
-			// for reference later!
-			// PlayerSettings.player1.controls.replaceBinding(Control.LEFT, Keys, FlxKey.J, null);
 		}
 
 		#if debug

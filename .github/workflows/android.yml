@@ -1,0 +1,287 @@
+name: Android Build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE/**'
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      build-type:
+        type: choice
+        description: Build type
+        options: [final, release, debug]
+        default: final
+      optimize-assets:
+        type: boolean
+        description: Run the Python + Rust asset optimizer
+        default: true
+      clean-caches:
+        type: boolean
+        description: Ignore incremental caches (hxcpp, optimizer)
+        default: false
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HAXE_VERSION: 4.3.7
+  JAVA_VERSION: '17'
+  NDK_VERSION: r21e
+  CACHE_VERSION: v1
+  APP_NAME: ForeverEngine
+  BUILD_TYPE: ${{ github.event.inputs.build-type || 'final' }}
+  HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.cache/hxcpp
+  HXCPP_CACHE_MB: '4096'
+  FUNKIN_OPTIMIZER_CACHE: ${{ github.workspace }}/.cache/funkin-optimizer
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute cache keys
+        id: keys
+        run: |
+          echo "libs=$(sed -n '/Install haxelibs/,/List haxelibs/p' .github/workflows/android.yml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "project=$(cat Project.xml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "optimizer=$(cat tools/optimizer/core/Cargo.lock tools/optimizer/core/src/*.rs tools/optimizer/config.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          local-cache: true
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Restore haxelib cache
+        id: cache-haxelib
+        uses: actions/cache@v4
+        with:
+          path: ~/haxelib
+          key: haxelib-android-${{ env.CACHE_VERSION }}-${{ env.HAXE_VERSION }}-${{ steps.keys.outputs.libs }}
+
+      - name: Restore Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ env.CACHE_VERSION }}-${{ steps.keys.outputs.project }}-${{ steps.keys.outputs.week }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ env.CACHE_VERSION }}-${{ steps.keys.outputs.project }}-
+            gradle-${{ runner.os }}-${{ env.CACHE_VERSION }}-
+
+      - name: Setup haxelib
+        run: |
+          mkdir -p ~/haxelib
+          haxelib setup ~/haxelib
+
+      - name: Install haxelibs
+        if: steps.cache-haxelib.outputs.cache-hit != 'true'
+        run: |
+          haxelib install hxcpp 4.3.2 --quiet --always
+          haxelib install lime 8.3.2 --quiet --always
+          haxelib install openfl 9.5.2 --quiet --always
+          haxelib install flixel 6.2.1 --quiet --always
+          haxelib install flixel-addons 4.0.1 --quiet --always
+          haxelib git flixel-ui https://github.com/HaxeFlixel/flixel-ui --quiet --always
+          haxelib git android-manager https://github.com/MultiSliceCrew/android-manager --quiet --always
+
+      - name: List haxelibs
+        run: haxelib list
+
+      - name: Configure lime
+        run: |
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "${{ steps.setup-ndk.outputs.ndk-path }}"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+          haxelib run lime config ANDROID_SETUP true
+
+      - name: Setup Rust
+        if: github.event.inputs.optimize-assets != 'false'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Restore Rust build cache
+        if: github.event.inputs.optimize-assets != 'false'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools/optimizer/core -> target
+          shared-key: funkin-optimizer
+
+      - name: Build optimizer core
+        if: github.event.inputs.optimize-assets != 'false'
+        run: cargo build --release --locked --manifest-path tools/optimizer/core/Cargo.toml
+
+      - name: Restore optimizer cache
+        if: github.event.inputs.optimize-assets != 'false' && github.event.inputs.clean-caches != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/funkin-optimizer
+          key: optimizer-${{ env.CACHE_VERSION }}-${{ steps.keys.outputs.optimizer }}-${{ github.sha }}
+          restore-keys: |
+            optimizer-${{ env.CACHE_VERSION }}-${{ steps.keys.outputs.optimizer }}-
+            optimizer-${{ env.CACHE_VERSION }}-
+
+      - name: Optimize assets
+        if: github.event.inputs.optimize-assets != 'false'
+        run: python3 tools/optimizer/optimize.py --no-build --report export/optimizer-report.json
+
+      - name: Save optimizer cache
+        if: always() && github.event.inputs.optimize-assets != 'false' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/funkin-optimizer
+          key: optimizer-${{ env.CACHE_VERSION }}-${{ steps.keys.outputs.optimizer }}-${{ github.sha }}
+
+      - name: Restore hxcpp compile cache
+        if: github.event.inputs.clean-caches != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/hxcpp
+          key: hxcpp-android-${{ env.CACHE_VERSION }}-${{ env.BUILD_TYPE }}-${{ steps.keys.outputs.libs }}-${{ github.sha }}
+          restore-keys: |
+            hxcpp-android-${{ env.CACHE_VERSION }}-${{ env.BUILD_TYPE }}-${{ steps.keys.outputs.libs }}-
+            hxcpp-android-${{ env.CACHE_VERSION }}-${{ env.BUILD_TYPE }}-
+
+      - name: Build game
+        run: |
+          mkdir -p .cache/hxcpp
+          haxelib run lime build android -$BUILD_TYPE
+
+      - name: Save hxcpp compile cache
+        if: always() && github.event_name != 'pull_request' && github.event.inputs.clean-caches != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/hxcpp
+          key: hxcpp-android-${{ env.CACHE_VERSION }}-${{ env.BUILD_TYPE }}-${{ steps.keys.outputs.libs }}-${{ github.sha }}
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          OUT_DIR=export/release
+          [ "$BUILD_TYPE" = "debug" ] && OUT_DIR=export/debug
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          APK=$(find "$OUT_DIR/android/bin" -name '*.apk' -path '*outputs*' | head -1)
+          [ -n "$APK" ] || { echo "no apk found"; exit 1; }
+          KEYSTORE_FILE="$RUNNER_TEMP/foreverengine.keystore"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          else
+            KEYSTORE_ALIAS=foreverengine
+            KEYSTORE_PASSWORD=foreverengineci
+            keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -alias "$KEYSTORE_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=BrenoPorts, O=BrenoPorts, C=BR" > /dev/null
+          fi
+          mkdir -p dist
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE_FILE" --ks-key-alias "$KEYSTORE_ALIAS" --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEYSTORE_PASSWORD" \
+            --out "dist/$APP_NAME.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify "dist/$APP_NAME.apk"
+          {
+            echo "### APK"
+            echo
+            echo "- \`$APP_NAME.apk\` · $(du -h "dist/$APP_NAME.apk" | cut -f1) · $BUILD_TYPE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-Android
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Upload optimizer report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimizer-report
+          path: export/optimizer-report.json
+          if-no-files-found: ignore
+
+  prerelease:
+    name: Publish pre-release
+    needs: build
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ForeverEngine-Android
+          path: dist
+
+      - name: Prepare release info
+        id: info
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "tag=build-${GITHUB_RUN_NUMBER}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "name=Build #${GITHUB_RUN_NUMBER} (${SHORT_SHA})" >> "$GITHUB_OUTPUT"
+          mv dist/ForeverEngine.apk "dist/ForeverEngine-${SHORT_SHA}.apk"
+          {
+            echo "Automatic pre-release for commit [\`${SHORT_SHA}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})."
+            echo
+            echo "**Build type:** ${{ github.event.inputs.build-type || 'final' }}"
+            echo
+            if [ -n "$COMMIT_MESSAGE" ]; then
+              echo "### Commit"
+              echo
+              echo '```'
+              echo "$COMMIT_MESSAGE"
+              echo '```'
+            fi
+          } > release-notes.md
+
+      - name: Publish pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.info.outputs.tag }}
+          name: ${{ steps.info.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
+          prerelease: true
+          make_latest: false
+          files: dist/*.apk
+          fail_on_unmatched_files: true
